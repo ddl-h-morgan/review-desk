@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+pytest_plugins = ["parallel_browser"]  # real-browser tests run in a child process alongside the rest
+
 MANIFEST = '''
 title = "Demo packet"
 intro = "Two drafts for **testing**."
@@ -107,3 +109,4 @@ def desk(registry, packet):
     yield client
     srv.shutdown()
     srv.server_close()
+

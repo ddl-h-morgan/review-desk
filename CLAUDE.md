@@ -14,7 +14,9 @@ itself.
 - Test first, then check the tests can fail: `bin/mutation-check` (green baseline required; it restores every file).
 - Tests never launch a real browser or desk: stub `cli.subprocess.run`, `cli.webbrowser` and `cli.ensure_running`.
   The one exception is `tests/test_browser_images.py`: it drives Playwright's own Chromium against an in-process desk, and skips
-  when Playwright or its Chromium is missing (`uv run playwright install chromium`, dev dependency).
+  when Playwright or its Chromium is missing (`uv run playwright install chromium`, dev dependency). Every `tests/test_browser_*.py`
+  file runs in a child pytest process that `tests/parallel_browser.py` starts when collection ends, alongside the other tests (its
+  result is printed in the summary and fails the run; `-x` stops it too). `REVIEW_DESK_TEST_SERIAL=1` runs everything in one process.
 - The default desk port is 8791. Run test desks on another port (`--port`), with a scratch `REVIEW_DESK_STATE`.
 - When testing against a real packet, use a copy; never PUT into a live packet.
 
