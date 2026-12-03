@@ -13,6 +13,8 @@ itself.
 - Every security rule in `server.py`'s docstring has a test (`tests/test_server.py`, `tests/test_share.py`, `tests/test_changes.py`). A new rule needs a test, and a mutant in `bin/mutation-check`.
 - Test first, then check the tests can fail: `bin/mutation-check` (green baseline required; it restores every file).
 - Tests never launch a real browser or desk: stub `cli.subprocess.run`, `cli.webbrowser` and `cli.ensure_running`.
+  The one exception is `tests/test_browser_images.py`: it drives Playwright's own Chromium against an in-process desk, and skips
+  when Playwright or its Chromium is missing (`uv run playwright install chromium`, dev dependency).
 - The default desk port is 8791. Run test desks on another port (`--port`), with a scratch `REVIEW_DESK_STATE`.
 - When testing against a real packet, use a copy; never PUT into a live packet.
 

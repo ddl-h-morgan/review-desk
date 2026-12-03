@@ -170,3 +170,4 @@ body:not(.show-done) .packet.done { display: none; }
 @keyframes new-item { from { box-shadow: 0 0 0 3px var(--approve); } to { box-shadow: 0 0 0 3px transparent; } }
 .card.linked { animation: linked 3s ease-out; }
 @keyframes linked { from { box-shadow: 0 0 0 3px var(--revise); } to { box-shadow: 0 0 0 3px transparent; } }
+.draft-body img, .intro img, .evidence img { max-width: 100%; height: auto; cursor: zoom-in; }

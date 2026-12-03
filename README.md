@@ -140,6 +140,15 @@ depends_on = ["agree-the-plan"]         # optional: ids of other items in this p
 Overlaps = "[issue 1](https://example.com/issues/1)"
 ```
 
+Images: put .png/.jpg/.jpeg/.webp/.gif files inside the packet directory and reference them from a draft, the intro or the
+appendix with a relative link, `![alt](images/x.png)` (relative to the draft's own folder). To use an image that lives
+elsewhere, symlink it into the packet directory: that link is what makes it servable (a symlinked *directory* is never
+followed). Images are served same-origin at `/p/<id>/asset/<path>`; names may use letters, digits, `_`, `-` and `.` (not
+a leading `.`, no spaces), the extension and the file's leading bytes must match (a secret behind a `.png` symlink isn't
+served), 20 MB cap, no SVG. They are shown at most page width, lazy-loaded, and open full size on click. Small
+`data:image/png|jpeg|webp;base64,...` images (up to 1 MB) also work. External http(s) images stay blocked by the CSP.
+`tests/test_browser_images.py` checks all of this in Chromium when Playwright is installed (`uv sync`, then `uv run playwright install chromium` once; both are dev-only).
+
 Each item becomes a card. The card shows the recommendation, facts and links; **Read the draft** expands the item's
 file, rendered as GitHub-flavoured markdown (CommonMark, plus tables, strikethrough and bare-URL links), so a draft
 looks as it will on GitHub: a list can follow a line of text directly, and two-space indents nest. Long code lines

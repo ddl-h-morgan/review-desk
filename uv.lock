@@ -240,25 +240,22 @@ dependencies = [
     { name = "markdown-it-py", extra = ["linkify"] },
 ]
 
-[package.optional-dependencies]
-browser = [
-    { name = "playwright" },
-]
-
 [package.dev-dependencies]
 dev = [
+    { name = "playwright" },
     { name = "pytest" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "markdown-it-py", extras = ["linkify"], specifier = ">=4,<5" },
-    { name = "playwright", marker = "extra == 'browser'", specifier = ">=1.40" },
 ]
-provides-extras = ["browser"]
 
 [package.metadata.requires-dev]
-dev = [{ name = "pytest", specifier = ">=8" }]
+dev = [
+    { name = "playwright", specifier = ">=1.40" },
+    { name = "pytest", specifier = ">=8" },
+]
 
 [[package]]
 name = "typing-extensions"

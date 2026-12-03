@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import html
 import os
+import posixpath
 import re
 import subprocess
 import unicodedata
@@ -22,6 +23,7 @@ from urllib.parse import unquote
 
 from markdown_it import MarkdownIt
 
+from . import assets
 from .deps import needed_by
 from .fsutil import read_regular
 from .manifest import Item, Link, Packet
@@ -32,12 +34,40 @@ _SAFE_SCHEMES = {"http", "https", "mailto"}
 _TAG_RE = re.compile(r"<[^>]*>")  # on md_inline's output only, where text is already escaped: what is left stays escaped
 
 
+def _as_browser_sees_it(url: str) -> str:
+    """Percent-decoded, with control characters and spaces dropped (browsers ignore them inside a scheme)."""
+    return re.sub(r"[\x00-\x20\x7f]+", "", unquote(url or ""))
+
+
 def safe_url(url: str) -> bool:
-    """True for http(s), mailto, fragment and scheme-less relative URLs. Percent-decoding first and dropping
-    control characters and spaces (which browsers ignore inside a scheme) means "java%09script:" is refused too."""
-    cleaned = re.sub(r"[\x00-\x20\x7f]+", "", unquote(url or ""))
+    """True for http(s), mailto, fragment and scheme-less relative URLs. Looking at the URL as a browser would
+    (_as_browser_sees_it) means "java%09script:" is refused too."""
+    cleaned = _as_browser_sees_it(url)
     m = _SCHEME_RE.match(cleaned)
     return m is None or m.group(1).lower() in _SAFE_SCHEMES
+
+
+_DATA_IMG_RE = re.compile(r"^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+\Z")
+MAX_DATA_IMG = 1024 * 1024  # characters of an inline data: image
+
+
+def _image_src(src: str, env) -> str | None:
+    """The src to keep for an image, or None to drop it. A relative path (to the draft's own directory) becomes the
+    packet's asset route when it is a name that route can serve; data: png/jpeg/webp up to MAX_DATA_IMG stay; http(s)
+    stays (the CSP blocks loading it)."""
+    if _DATA_IMG_RE.match(src) and len(src) <= MAX_DATA_IMG:
+        return src
+    if not safe_url(src):
+        return None
+    if _SCHEME_RE.match(_as_browser_sees_it(src)):
+        return src
+    pid = env.get("asset_pid") if isinstance(env, dict) else None
+    if not pid or src.startswith(("/", "#")) or "?" in src or "#" in src or "\\" in src or "%" in src:
+        return None
+    rel = posixpath.normpath(posixpath.join(env.get("asset_dir", ""), src))
+    if not assets.servable_rel(rel):
+        return None
+    return f"/p/{pid}/asset/{rel}"
 
 
 def _url_filter(state) -> None:
@@ -47,7 +77,17 @@ def _url_filter(state) -> None:
         tok = stack.pop()
         if tok.children:
             stack.extend(tok.children)
+        if tok.type == "image":
+            v = tok.attrGet("src")
+            new = _image_src(str(v), state.env) if v is not None else None
+            if new is None:
+                tok.attrs.pop("src", None)
+            else:
+                tok.attrSet("src", new)
+                tok.attrSet("loading", "lazy")
         for attr in ("href", "src"):
+            if tok.type == "image":
+                continue
             v = tok.attrGet(attr)
             if v is not None and not safe_url(str(v)):
                 del tok.attrs[attr]
@@ -115,9 +155,13 @@ _MD.renderer.rules["table_open"] = _table_rule(True)
 _MD.renderer.rules["table_close"] = _table_rule(False)
 
 
-def md(text: str, heading_prefix: str | None = None) -> str:
-    """Markdown to HTML. heading_prefix (an item id) is given only for drafts: their headings then get ids."""
-    return _MD.render(text or "", {"heading_prefix": heading_prefix} if heading_prefix else {})
+def md(text: str, heading_prefix: str | None = None, *, pid: str = "", rel_dir: str = "") -> str:
+    """Markdown to HTML. heading_prefix (an item id) is given only for drafts: their headings then get ids. pid and
+    rel_dir (the draft's directory inside the packet) let relative image links point at the asset route."""
+    env: dict = {"heading_prefix": heading_prefix} if heading_prefix else {}
+    if pid:
+        env.update(asset_pid=pid, asset_dir=rel_dir)
+    return _MD.render(text or "", env)
 
 
 def md_inline(text: str) -> str:
@@ -292,7 +336,7 @@ def _card(n: int, item: Item, draft_html_: str, pid: str, titles: dict[str, str]
 </article>'''
 
 
-def draft_html(packet: Packet, item: Item) -> str:
+def draft_html(packet: Packet, item: Item, pid: str = "") -> str:
     p = packet.file_path(item)
     if p is None:
         return "<p>No draft file.</p>"
@@ -304,7 +348,8 @@ def draft_html(packet: Packet, item: Item) -> str:
         return f'<p class="perror">Draft file not found: <code>{e(item.file)}</code></p>'
     if p.suffix.lower() == ".txt":
         return f"<pre>{e(text)}</pre>"
-    return md(text, heading_prefix=item.id)
+    rel_dir = posixpath.dirname(item.file.replace("\\", "/"))
+    return md(text, heading_prefix=item.id, pid=pid, rel_dir=rel_dir)
 
 
 HELP_DIALOG = """<dialog id="help-dialog" class="help" aria-labelledby="help-title">
@@ -350,7 +395,7 @@ def _packet_html(pid: str, packet: Packet, drafts: bool, layout: str) -> str:
     n = len(packet.items)
     titles = {it.id: _TAG_RE.sub("", md_inline(it.title)) for it in packet.items}  # plain text: links can't nest
     needed = needed_by(packet.dependencies())
-    cards = "\n".join(_card(i, it, draft_html(packet, it) if drafts else "", pid, titles, needed[it.id])
+    cards = "\n".join(_card(i, it, draft_html(packet, it, pid) if drafts else "", pid, titles, needed[it.id])
                       for i, it in enumerate(packet.items, 1))
     links = f'<p class="plinks">{_links(packet.links)}</p>' if packet.links else ""
     body = f'''<div class="offline" role="alert" id="offline" hidden>
@@ -379,11 +424,11 @@ def _packet_html(pid: str, packet: Packet, drafts: bool, layout: str) -> str:
 {HELP_DIALOG}
 <main class="wrap">
   <h1>{e(packet.title)}</h1>
-  <section class="intro">{md(packet.intro)}{links}
+  <section class="intro">{md(packet.intro, pid=pid)}{links}
     <p>Decisions and notes save to <code>{e(display_path(packet.dir / "review-decisions.json"))}</code> as you go.</p>
   </section>
   {cards}
-  <section class="evidence">{md(packet.appendix) if packet.appendix else ""}</section>
+  <section class="evidence">{md(packet.appendix, pid=pid) if packet.appendix else ""}</section>
 </main>
 <script src="/static/page.js"></script>'''
     return _shell(packet.title, body, f' data-page="packet" data-pid="{e(pid)}" data-layout-version="{e(layout)}"')

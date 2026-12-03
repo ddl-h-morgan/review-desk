@@ -9,15 +9,13 @@ dependencies = [
     "markdown-it-py[linkify]>=4,<5",
 ]
 
-[project.optional-dependencies]
-# Only for checking the page in a real browser (Playwright's Chromium); the desk itself doesn't need it.
-browser = ["playwright>=1.40"]
-
 [project.scripts]
 review-desk = "review_desk.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8"]
+# playwright drives the real-browser tests and docs/screenshots/make.py; the desk itself doesn't need it. Its Chromium is
+# not a pip package: `uv run playwright install chromium` once (the browser tests skip without it).
+dev = ["pytest>=8", "playwright>=1.40"]
 
 [build-system]
 requires = ["hatchling"]
