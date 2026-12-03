@@ -2,12 +2,13 @@
 "exec" "uv" "run" "--offline" "--quiet" "--script" "$0" "$@"
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["markdown-it-py[linkify]>=4,<5"]
+# dependencies = ["markdown-it-py[linkify]>=4,<5", "pillow>=10"]
 # ///
 """Run the review-desk CLI from this checkout. State: $REVIEW_DESK_STATE (default ~/.local/state/review-desk).
 
 A PEP 723 script: `uv run --script` builds (and caches) an environment from the block above, so no project install is
-needed. Keep it in step with pyproject.toml (a test checks). The first two lines are a polyglot: sh runs the quoted
+needed. Keep it in step with pyproject.toml (a test checks): the runtime dependencies plus the `images` extra, so a
+desk started from this checkout can resize big images (Pillow is optional for the package itself). The first two lines are a polyglot: sh runs the quoted
 `exec` line, Python reads it as a harmless string, so this works where `#!/usr/bin/env -S` doesn't (busybox, GNU
 coreutils before 8.30). The package itself is imported from ../src; Path.resolve()
 follows a symlink such as ~/.local/bin/review-desk back to this checkout."""

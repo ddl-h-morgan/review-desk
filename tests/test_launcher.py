@@ -39,7 +39,9 @@ def test_launcher_is_a_pep723_script_whose_metadata_matches_pyproject():
     assert block, "no PEP 723 block"
     meta = tomllib.loads("".join(line[2:] if line.startswith("# ") else line[1:] for line in block[1].splitlines(True)))
     proj = tomllib.loads((LAUNCHER.parents[1] / "pyproject.toml").read_text())["project"]
-    assert meta["dependencies"] == proj["dependencies"] and meta["requires-python"] == proj["requires-python"]
+    # the runtime dependencies plus the `images` extra: a desk started from a checkout can resize big images (thumbs.py)
+    assert meta["dependencies"] == proj["dependencies"] + proj["optional-dependencies"]["images"]
+    assert meta["requires-python"] == proj["requires-python"]
 
 
 def test_launcher_puts_the_source_on_pythonpath_for_the_desks_it_starts():
