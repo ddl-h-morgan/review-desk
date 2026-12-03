@@ -169,3 +169,4 @@ body:not(.show-done) .packet.done { display: none; }
 .card.linked { animation: linked 3s ease-out; }
 @keyframes linked { from { box-shadow: 0 0 0 3px var(--revise); } to { box-shadow: 0 0 0 3px transparent; } }
 .draft-body img, .intro img, .evidence img { max-width: 100%; height: auto; cursor: zoom-in; }
+.img-note { display: inline-block; padding: 4px 8px; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); font-size: 0.9em; }

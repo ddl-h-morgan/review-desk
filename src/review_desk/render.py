@@ -83,6 +83,9 @@ def _url_filter(state) -> None:
             if new is None:
                 tok.attrs.pop("src", None)
             else:
+                if new.startswith("/p/") and "/asset/" in new:  # a packet image: show the inline copy, open the original
+                    tok.attrSet("data-full", new)
+                    new = new.replace("/asset/", "/thumb/", 1)
                 tok.attrSet("src", new)
                 tok.attrSet("loading", "lazy")
         for attr in ("href", "src"):

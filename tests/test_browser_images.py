@@ -71,7 +71,7 @@ def test_images_render_blocked_ones_do_not_and_click_opens_full_size(browser_pag
         alt: i.alt, src: i.getAttribute('src'), loaded: i.complete && i.naturalWidth > 0, w: i.naturalWidth}))""")
     by = {i["alt"]: i for i in imgs}
     assert by["inside"]["loaded"] and by["inside"]["w"] == 60
-    assert by["inside"]["src"] == f"/p/{desk.pid}/asset/images/ok.png"
+    assert by["inside"]["src"] == f"/p/{desk.pid}/thumb/images/ok.png"  # the inline copy; click opens the original
     assert by["symlinked in"]["loaded"] and by["symlinked in"]["w"] == 80
     for alt in ("traversal", "svg", "hidden"):  # dropped by the rewrite: no src to load
         assert by[alt]["src"] is None and not by[alt]["loaded"], alt

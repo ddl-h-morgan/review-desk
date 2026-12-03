@@ -143,16 +143,23 @@ Overlaps = "[issue 1](https://example.com/issues/1)"
 Images: put .png/.jpg/.jpeg/.webp/.gif files inside the packet directory and reference them from a draft, the intro or the
 appendix with a relative link, `![alt](images/x.png)` (relative to the draft's own folder). To use an image that lives
 elsewhere, symlink it into the packet directory: that link is what makes it servable (a symlinked *directory* is never
-followed). Images are served same-origin at `/p/<id>/asset/<path>`; names may use letters, digits, `_`, `-` and `.` (not
-a leading `.`, no spaces), the extension and the file's leading bytes must match (a secret behind a `.png` symlink isn't
-served), 20 MB cap, no SVG. They are shown at most page width, lazy-loaded, and open full size on click. Small
+followed). Names may use letters, digits, `_`, `-` and `.` (not a leading `.`, no spaces); the extension and the file's
+leading bytes must match (a secret behind a `.png` symlink isn't served); 20 MB cap; no SVG.
+
+The page shows an inline copy of at most 2 MB (`/p/<id>/thumb/<path>`) and opens the original (`/p/<id>/asset/<path>`) in a
+new tab on click. With Pillow installed (`uv sync --extra images`) an image over 2 MB, or wider than 1600 px, is shrunk and
+re-encoded to fit (JPEG stays JPEG, WEBP stays WEBP, a PNG stays PNG while it fits and has transparency, otherwise becomes a
+JPEG, a GIF becomes a still PNG) and the copy is cached under `$REVIEW_DESK_STATE/thumbs` (200 MB, oldest pruned). Without
+Pillow an image over 2 MB is not shown: the page puts the reason in its place, so resize it first. Small
 `data:image/png|jpeg|webp;base64,...` images (up to 1 MB) also work. External http(s) images stay blocked by the CSP.
-`tests/test_browser_images.py` checks all of this in Chromium when Playwright is installed (`uv sync`, then `uv run playwright install chromium` once; both are dev-only).
+`tests/test_browser_images.py`, `test_browser_thumbs.py` and `test_browser_layout.py` check this in Chromium when
+Playwright is installed (`uv sync`, then `uv run playwright install chromium` once; both are dev-only).
 
 Each item becomes a card. The card shows the recommendation, facts and links; **Read the draft** expands the item's
 file, rendered as GitHub-flavoured markdown (CommonMark, plus tables, strikethrough and bare-URL links), so a draft
-looks as it will on GitHub: a list can follow a line of text directly, and two-space indents nest. Long code lines
-scroll sideways; tick **Wrap long lines** in the top bar to wrap them instead (a per-browser preference, kept in
+looks as it will on GitHub: a list can follow a line of text directly, and two-space indents nest. Tables and inline code reflow into the
+reading column (cells wrap, long tokens break), so no item widens and the page never scrolls sideways. Long code lines
+scroll sideways inside their block; tick **Wrap long lines** in the top bar to wrap them instead (a per-browser preference, kept in
 `localStorage`):
 
 <img src="docs/screenshots/draft-expanded.png" width="600"

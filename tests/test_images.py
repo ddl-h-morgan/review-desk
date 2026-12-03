@@ -194,7 +194,7 @@ def test_size_cap(desk, monkeypatch):
 
 def test_markdown_rewrite():
     h = render.md("![alt](images/x.png)", pid="pid1")
-    assert 'src="/p/pid1/asset/images/x.png"' in h and 'loading="lazy"' in h
+    assert 'src="/p/pid1/thumb/images/x.png"' in h and 'data-full="/p/pid1/asset/images/x.png"' in h and 'loading="lazy"' in h
     h = render.md("![a](x%20y.png)", pid="pid1", rel_dir="sub")
     assert "src=" not in h  # a space (or any %-escape) is not a name the asset route serves
 

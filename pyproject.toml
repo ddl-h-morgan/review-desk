@@ -9,13 +9,17 @@ dependencies = [
     "markdown-it-py[linkify]>=4,<5",
 ]
 
+[project.optional-dependencies]
+# Inline images over 2 MB (or wider than 1600 px) are resized when Pillow is present; without it they are refused over 2 MB.
+images = ["pillow>=10"]
+
 [project.scripts]
 review-desk = "review_desk.cli:main"
 
 [dependency-groups]
 # playwright drives the real-browser tests and docs/screenshots/make.py; the desk itself doesn't need it. Its Chromium is
 # not a pip package: `uv run playwright install chromium` once (the browser tests skip without it).
-dev = ["pytest>=8", "playwright>=1.40"]
+dev = ["pytest>=8", "playwright>=1.40", "pillow>=10"]
 
 [build-system]
 requires = ["hatchling"]

@@ -655,10 +655,23 @@
   // A cheap local check every 3 s: a desk that stops shows the banner within seconds,
   // and the banner clears soon after it's back.
   poll = setInterval(() => { if (!document.hidden) refresh(!connected); }, 3000);
-  // A packet image opens full size (same-origin asset URL) in a new tab.
+  // A packet image shows an inline copy (/thumb/, at most 2 MB) and opens the original (data-full, /asset/) in a new tab.
   listen(document, "click", (ev) => {
     const img = ev.target instanceof Element ? ev.target.closest("img") : null;
-    if (img && /^\/p\/[a-z0-9-]+\/asset\//.test(img.getAttribute("src") || "")) window.open(img.getAttribute("src"), "_blank", "noopener");
+    const full = img && (img.getAttribute("data-full") || img.getAttribute("src") || "");
+    if (full && /^\/p\/[a-z0-9-]+\/asset\//.test(full)) window.open(full, "_blank", "noopener");
   });
+  // An inline copy the desk refuses (over the cap and no resizer, too many pixels, undecodable) says why, in place.
+  listen(document, "error", (ev) => {
+    const img = ev.target;
+    if (!(img instanceof HTMLImageElement) || !/^\/p\/[a-z0-9-]+\/thumb\//.test(img.getAttribute("src") || "")) return;
+    fetch(img.getAttribute("src")).then(r => r.ok ? "" : r.text()).then(msg => {
+      if (!msg || dead || !img.isConnected) return;
+      const note = document.createElement("span");
+      note.className = "img-note";
+      note.textContent = `Image not shown (${img.alt || "image"}): ${msg.slice(0, 300)}`;
+      img.replaceWith(note);
+    }).catch(() => {});
+  }, { capture: true }); // an image's error event doesn't bubble
   listen(document, "visibilitychange", () => { if (!document.hidden) refresh(false); });
 })();

@@ -7,6 +7,8 @@ Routes (anything else is 404):
                                          .md/.markdown must match the file's own suffix, so markdown viewers see a .md URL)
   GET /p/<pid>/asset/<relpath>           an image (png/jpg/webp/gif, no SVG) named inside the packet directory, or a symlink in
                                          it to one; see assets.py (path pattern, no decoding, no symlinked directories)
+  GET /p/<pid>/thumb/<relpath>           the same image as an inline copy of at most 2 MB (thumbs.py: resized when Pillow is
+                                         installed, else passed through under the cap, else 413 with a plain-text reason)
   GET /api/health                        {"app": "review-desk"}
   GET /api/p/<pid>/state                 the packet's review-decisions.json, with each needsReaction reduced to its
                                          effective flag (deps.effective_state)
@@ -58,14 +60,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import urlsplit
 
-from . import assets, changes
+from . import assets, changes, thumbs
 from . import decisions as dec
 from . import deps
 from . import render
 from . import share as sharing
 from .fsutil import read_regular
 from .manifest import ManifestError, load
-from .registry import Registry, RegistryError
+from .registry import Registry, RegistryError, state_dir
 from .summary import summarize_entry
 
 MAX_LOOPBACK_CONNECTIONS = 256  # separate pools: nothing on the network can use up the owner's
@@ -82,6 +84,7 @@ ROUTES_GET = [
     (re.compile(rf"^/p/{SEG}/$"), "packet"),
     (re.compile(rf"^/p/{SEG}/raw/{SEG}(\.md|\.markdown)?$"), "raw"),
     (re.compile(rf"^/p/{SEG}/asset/({assets.ASSET_REL})$"), "asset"),
+    (re.compile(rf"^/p/{SEG}/thumb/({assets.ASSET_REL})$"), "thumb"),
     (re.compile(r"^/api/health$"), "health"),
     (re.compile(r"^/api/share$"), "share"),
     (re.compile(rf"^/api/p/{SEG}/state$"), "state"),
@@ -242,17 +245,30 @@ class Handler(BaseHTTPRequestHandler):
             raise HttpError(404, "no such item file")
         self._send(200, data, "text/plain; charset=utf-8")
 
-    def _get_asset(self, pid, rel):
-        p = self._packet(pid)
-        try:
-            data, ctype = assets.read_asset(p.dir, rel)
-        except assets.AssetError as ex:
-            raise HttpError(ex.code, ex.msg)
+    def _send_image(self, data, ctype):
         etag = '"' + hashlib.sha256(data).hexdigest()[:24] + '"'
         headers = {"ETag": etag, "Cache-Control": "private, max-age=60"}
         if self.headers.get("If-None-Match") == etag:
             return self._send(304, b"", ctype, headers)
         self._send(200, data, ctype, headers)
+
+    def _asset(self, pid, rel):
+        p = self._packet(pid)
+        try:
+            return assets.read_asset(p.dir, rel)
+        except assets.AssetError as ex:
+            raise HttpError(ex.code, ex.msg)
+
+    def _get_asset(self, pid, rel):
+        self._send_image(*self._asset(pid, rel))
+
+    def _get_thumb(self, pid, rel):
+        data, ctype = self._asset(pid, rel)
+        try:
+            data, ctype = thumbs.inline_copy(data, ctype, state_dir() / "thumbs")
+        except thumbs.ThumbError as ex:  # plain text, which the page shows where the image would be
+            return self._send(ex.code, ex.msg, "text/plain; charset=utf-8")
+        self._send_image(data, ctype)
 
     def _get_health(self):
         self._json(200, {"app": "review-desk", "port": self.port})
