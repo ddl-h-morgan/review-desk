@@ -92,12 +92,6 @@ details.draft { min-width: 0; } /* a grid item: without this a wide code line wi
 details.draft summary { cursor: pointer; color: var(--accent); }
 .draft-body { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
 .table-wrap { overflow-x: auto; }
-/* A card whose open draft has a table grows, centered on the page, to fit the table (up to the window width, then the table
-   scrolls). Its other content keeps the normal column width, so prose doesn't stretch the card. */
-.card:has(details.draft[open] .table-wrap) { width: max-content; min-width: 100%; max-width: calc(100vw - 32px);
-  justify-self: center; } /* no transform: it would become the containing block of the card's fixed floating note */
-.card:has(details.draft[open] .table-wrap) > :not(details.draft),
-.card:has(details.draft[open] .table-wrap) .draft-body > :not(.table-wrap) { max-width: 828px; }
 .draft-body h1 { font-size: 1.15rem; } .draft-body h2 { font-size: 1rem; } .draft-body h3 { font-size: 0.95rem; }
 /* Heading permalinks: shown on hover or keyboard focus; a linked heading flashes like a linked card. */
 .heading-link { margin-left: 0.35em; color: var(--muted); text-decoration: none; opacity: 0; }
@@ -105,6 +99,10 @@ details.draft summary { cursor: pointer; color: var(--accent); }
 .draft-body .linked { animation: linked-heading 3s ease-out; border-radius: 4px; }
 @keyframes linked-heading { from { background: color-mix(in srgb, var(--revise) 25%, transparent); } to { background: transparent; } }
 .draft-body table, .evidence table { border-collapse: collapse; font-size: 0.88em; }
+/* Wide content reflows into the reading column: table cells and inline code wrap (long tokens break), so no item widens and
+   the page never scrolls sideways. Code blocks keep scrolling inside their own box (or wrap with the bar's toggle). */
+.draft-body td, .draft-body th, .evidence td, .evidence th, .draft-body :not(pre) > code, .evidence :not(pre) > code,
+.intro :not(pre) > code { overflow-wrap: anywhere; }
 .draft-body td, .draft-body th, .evidence td, .evidence th { border: 1px solid var(--line); padding: 4px 6px; vertical-align: top; }
 code { font-family: var(--mono); font-size: 0.88em; }
 pre { overflow-x: auto; background: var(--bg); padding: 8px; border-radius: 6px; }
