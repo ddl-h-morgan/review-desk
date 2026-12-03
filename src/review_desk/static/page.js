@@ -385,20 +385,20 @@
     });
   }
 
-  // Floating note: while a note field has focus (and its cursor), its box floats at the bottom of the window if that
-  // card's draft is on screen and the note's regular place is not. The slot holds the box's height so nothing jumps.
-  const inView = r => r.bottom > 0 && r.top < window.innerHeight;
+  // Floating note: the box holding the decision buttons and the note. While a card's draft is open and the box's regular
+  // place has scrolled out of the window, it floats just under the sticky bar. Only the card whose draft crosses the line under the bar
+  // floats, so at most one box does. The slot holds the box's height so nothing jumps.
   function updateFloat() {
+    const barBottom = document.getElementById("bar").getBoundingClientRect().bottom;
     for (const card of cards) {
       const slot = card.querySelector(".note-slot");
       const box = slot.firstElementChild;
-      const note = box.querySelector("[data-note]");
       const body = card.querySelector(".draft-body");
       const open = card.querySelector("details.draft").open;
-      const want = document.activeElement === note && open && inView(body.getBoundingClientRect())
-        && !inView(slot.getBoundingClientRect());
+      const bodyRect = body.getBoundingClientRect();
+      const want = open && bodyRect.top <= barBottom && bodyRect.bottom > barBottom; // the slot is above the draft, so it is off screen
       if (want === box.classList.contains("floating")) {
-        if (want) { const r = slot.getBoundingClientRect(); box.style.left = r.left + "px"; box.style.width = r.width + "px"; }
+        if (want) { const r = slot.getBoundingClientRect(); box.style.left = r.left + "px"; box.style.width = r.width + "px"; box.style.top = barBottom + 8 + "px"; }
         continue;
       }
       if (want) {
@@ -406,10 +406,12 @@
         slot.style.height = box.offsetHeight + "px";
         box.style.left = r.left + "px";
         box.style.width = r.width + "px";
+        box.style.top = barBottom + 8 + "px";
       } else {
         slot.style.removeProperty("height");
         box.style.removeProperty("left");
         box.style.removeProperty("width");
+        box.style.removeProperty("top");
       }
       box.classList.toggle("floating", want);
     }

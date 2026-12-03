@@ -318,13 +318,13 @@ def _card(n: int, item: Item, draft_html_: str, pid: str, titles: dict[str, str]
     <span class="status" data-status>Not reviewed</span>
   </header>
   <dl class="facts">{dl}</dl>{status}
-  <div class="decide" role="group" aria-label="Decision for item {n}">
-    <button type="button" data-decision="approve">Approve</button>
-    <button type="button" data-decision="revise">Revise</button>
-    <button type="button" data-decision="drop">Drop</button>
-    <button type="button" data-decision="" class="clear">Clear</button>
-  </div>{confirm}
   <div class="note-slot"><div class="note-box">
+    <div class="decide" role="group" aria-label="Decision for item {n}">
+      <button type="button" data-decision="approve">Approve</button>
+      <button type="button" data-decision="revise">Revise</button>
+      <button type="button" data-decision="drop">Drop</button>
+      <button type="button" data-decision="" class="clear">Clear</button>
+    </div>{confirm}
     <label class="note-label" for="{sid}-note">Notes for the agent</label>
     <textarea id="{sid}-note" data-note rows="2" placeholder="What to change, who to ask, anything else"></textarea>
     <p class="saved" data-saved aria-live="polite"></p>
